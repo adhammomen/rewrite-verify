@@ -1,0 +1,27 @@
+name: ci
+
+# Offline by construction: fixtures are generated from scratch by tests/fixtures/make_fixtures.py
+# (synthetic repositories, fixed identities and dates), never fetched.
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e ".[dev]"
+      - run: git --version
+      - name: lint
+        run: ruff check . && ruff format --check .
+      - name: types
+        run: mypy
+      - name: tests
+        run: pytest -q

@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rewrite-verify"
+version = "0.1.0"
+description = "Prove that a git filter-repo history rewrite changed only what was declared: trees, messages, identities, dates, parents, refs — per commit, failing closed."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [{ name = "Adham Momen" }]
+# Standard library plus the git binary. filter-repo is only needed to regenerate fixtures.
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.6",
+  "mypy>=1.10",
+  # Builds the synthetic fixtures (tests/fixtures/make_fixtures.py). The verifier never imports it.
+  "git-filter-repo==2.47.0",
+]
+
+[project.scripts]
+rewrite-verify = "rewrite_verify.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rewrite_verify"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+pythonpath = ["src", "tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PTH", "N"]
+# Exception names mirror the exit-code names (BadInput → BAD_INPUT), so no "Error" suffix.
+ignore = ["N818"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests", "tools"]
+mypy_path = "src:tests"
+explicit_package_bases = true

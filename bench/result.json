@@ -1,0 +1,28 @@
+{
+  "sizes": [
+    {
+      "commits": 1250,
+      "pruned": 120,
+      "refs": 2,
+      "verify_seconds": 1.52,
+      "ms_per_commit": 1.214
+    },
+    {
+      "commits": 2500,
+      "pruned": 240,
+      "refs": 2,
+      "verify_seconds": 3.2,
+      "ms_per_commit": 1.28
+    },
+    {
+      "commits": 5000,
+      "pruned": 479,
+      "refs": 2,
+      "verify_seconds": 6.65,
+      "ms_per_commit": 1.33
+    }
+  ],
+  "python": "3.12.3",
+  "git": "git version 2.43.0",
+  "cpus": 12
+}
