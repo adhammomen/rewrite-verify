@@ -2,7 +2,8 @@
 
 Each rebuilds the reviewer's payload on a synthetic repository and asserts the verdict the fixed
 verifier gives. Findings 1 and 2 were false PASSes; the rest were crashes, wrong exit codes or a
-wrong verdict on an honest rewrite.
+wrong verdict on an honest rewrite. The last section turns the review's detached-HEAD lead into a
+payload: it was a false PASS too.
 """
 
 from __future__ import annotations
@@ -251,3 +252,49 @@ def test_an_added_empty_directory_fails(sc: Scratch) -> None:
     )
     v = check(pre, post, edited, AUTO).violations[0]
     assert (v.kind, v.path, v.subject) == ("added", "UNDECLARED", "next")
+
+
+# -- lead: a detached HEAD in post ----------------------------------------------------------------
+
+
+def test_a_detached_post_head_on_an_unchecked_commit_fails(sc: Scratch) -> None:
+    pre = secret_repo(sc)
+    post, cmap = sc.rewrite(pre, "post", "--invert-paths", "--path", "s/")
+    leak = sc.commit(post, sc.tree(post, {"a": b"1\n", "s/k": b"key\n"}), [], 1, b"next\n")
+    sc.git(post, "update-ref", "--no-deref", "HEAD", leak)
+    # The payload is live: HEAD is what a clone checks out, and it shows the secret again.
+    assert sc.git(post, "show", "HEAD:s/k") == "key"
+    v = check(pre, post, cmap, AUTO).violations[0]
+    assert (v.kind, v.ref) == ("ref-unmapped", "HEAD")
+    assert "detached" in v.detail
+
+
+def test_a_detached_post_head_on_a_pre_rewrite_commit_says_so(sc: Scratch) -> None:
+    pre = secret_repo(sc)
+    post, cmap = sc.rewrite(pre, "post", "--invert-paths", "--path", "s/")
+    old = sc.git(pre, "rev-parse", "main")
+    sc.git(post, "fetch", "-q", str(pre), "main")  # bring the pre-rewrite commit back into post
+    sc.git(post, "update-ref", "--no-deref", "HEAD", old)
+    v = check(pre, post, cmap, AUTO).violations[0]
+    assert (v.kind, v.ref) == ("ref-unmapped", "HEAD")
+    assert "pre-rewrite commit" in v.detail
+
+
+def test_filter_repos_own_detached_head_passes(sc: Scratch) -> None:
+    # filter-repo moves a detached HEAD to the image of the commit it was on.
+    pre = secret_repo(sc)
+    sc.git(pre, "update-ref", "--no-deref", "HEAD", sc.git(pre, "rev-parse", "main^"))
+    post, cmap = sc.rewrite(pre, "post", "--invert-paths", "--path", "s/")
+    image = sc.git(post, "rev-parse", "main^")
+    assert sc.git(post, "rev-parse", "HEAD") == image
+    report = check(pre, post, cmap, AUTO)
+    assert report.ok, report.violations
+    assert any(n.startswith(f"HEAD is detached at {image[:12]}") for n in report.notes)
+
+
+def test_a_symbolic_post_head_adds_no_check_and_no_note(sc: Scratch) -> None:
+    pre = secret_repo(sc)
+    post, cmap = sc.rewrite(pre, "post", "--invert-paths", "--path", "s/")
+    report = check(pre, post, cmap, AUTO)
+    assert report.ok, report.violations
+    assert not any("HEAD" in n for n in report.notes)

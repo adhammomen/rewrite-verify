@@ -104,13 +104,16 @@ commit-map in POST:
   Annotated tags stay annotated, with the same tagger, date and message (modulo the declared
   message and identity rules), and lightweight tags stay lightweight. A POST `refs/replace/`
   ref passes only in the shape filter-repo's `--replace-refs ...-and-add` writes (old commit →
-  its image). Any other replace ref changes what git shows, so it fails.
+  its image). Any other replace ref changes what git shows, so it fails. A detached POST
+  `HEAD`, which is what a clone checks out, must name the image of a checked PRE commit (the
+  shape filter-repo leaves, printed as a note); anything else is `ref-unmapped` on `HEAD`.
 - **Canonicalised trees.** `fast-import` rewrites non-canonical trees (a `100664` mode, entries
   out of git's order). Identical content under a new tree id is a PASS with a
   `canonicalised-tree` note. A real mode change is not a canonicalisation.
 
 The checks run in a fixed order, and "first" means first in that order: commit-map coverage,
-then each PRE commit in topological order, then injected commits, then refs sorted by name.
+then each PRE commit in topological order, then injected commits, then refs sorted by name,
+then a detached POST `HEAD`.
 `--all` lists every violation (same exit code). The full rule set, with the filter-repo source
 each rule was read from, is in [DESIGN.md](DESIGN.md).
 

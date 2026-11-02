@@ -131,6 +131,25 @@ class Repo:
             out[name] = oid
         return out
 
+    def detached_head(self) -> str | None:
+        """The object ``HEAD`` names when it is detached; None when it is a symbolic ref.
+
+        ``for-each-ref`` does not list ``HEAD``. A symbolic ``HEAD`` names a ref that is checked
+        or out of scope like any other; a detached one names an object directly, and that object
+        is what a clone of this repository checks out."""
+        proc = subprocess.run(
+            [*_GIT, "-C", str(self.path), "symbolic-ref", "-q", "HEAD"],
+            env=self._env,
+            capture_output=True,
+            check=False,
+        )
+        if proc.returncode == 0:
+            return None
+        if proc.returncode != 1:
+            err = proc.stderr.decode("utf-8", "replace").strip()
+            raise Unclassifiable(f"{self.label}: cannot read HEAD: {err}")
+        return self._run("rev-parse", "--verify", "--end-of-options", "HEAD").strip()
+
     def refuse_replace_refs(self) -> None:
         """filter-repo's fast-export follows ``refs/replace/``: the rewrite would carry the
         replacement objects, not the history this verifier reads (DESIGN.md §4a). No rule."""

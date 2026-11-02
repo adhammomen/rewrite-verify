@@ -672,8 +672,39 @@ class Verifier:
         for name in sorted(pre_refs.keys() | post_refs.keys()):
             self.report.refs += 1
             self._check_ref(name, pre_refs.get(name), post_refs.get(name))
+        self._check_post_head()
         for name in sorted(r for r in post_all if r.startswith(REPLACE)):
             self._check_post_replace_ref(name, post_all[name])
+
+    def _check_post_head(self) -> None:
+        """A detached ``HEAD`` in POST (DESIGN.md §3.7a) must name the image of a checked PRE
+        commit. filter-repo moves a detached ``HEAD`` to the image of the commit it was on, so
+        that shape passes with a note; anything else is ``ref-unmapped`` on ``HEAD``."""
+        head = self.post.detached_head()
+        if head is None:
+            return
+        self.report.refs += 1
+        images = ((old, self.cmap.image(old)) for old in self._image)  # visited pre commits
+        pre_of = {new: old for old, new in images if new is not None}
+        if head in pre_of:
+            for oid in self.post.missing_objects([head]):
+                self._violate(
+                    Violation("object-missing", f"{oid} is reachable in post but not present")
+                )
+            self._note(
+                f"HEAD is detached at {_short(head)}, the image of pre {_short(pre_of[head])}"
+            )
+            return
+        why = "not the image of any checked pre commit"
+        if head in self.cmap.mapping:
+            why += " (the pre-rewrite commit)"
+        self._violate(
+            Violation(
+                "ref-unmapped",
+                f"post HEAD is detached at {_short(head)}, {why}; a clone checks it out",
+                ref="HEAD",
+            )
+        )
 
     def _check_post_replace_ref(self, name: str, target: str) -> None:
         """filter-repo's ``--replace-refs ...-and-add`` writes ``refs/replace/<old>`` pointing at

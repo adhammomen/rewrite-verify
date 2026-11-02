@@ -539,3 +539,11 @@ were killed.
 
 The reviewer marked some "tried, held" items as checked by reading the code only. They were not
 re-run as payloads.
+
+The detached-`HEAD` lead was later built into a payload: a POST whose `HEAD` is detached at a
+forged commit that carries the removed file again (`git show HEAD:<path>` prints the secret)
+passed with exit 0. It is now checked (DESIGN.md §3.7a): a detached POST `HEAD` must name the
+image of a checked PRE commit, which is where filter-repo leaves one, or it is `ref-unmapped` on
+`HEAD`. Tests: `test_a_detached_post_head_on_an_unchecked_commit_fails`,
+`test_a_detached_post_head_on_a_pre_rewrite_commit_says_so`,
+`test_filter_repos_own_detached_head_passes`, `test_a_symbolic_post_head_adds_no_check_and_no_note`.

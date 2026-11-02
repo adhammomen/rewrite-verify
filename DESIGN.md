@@ -206,6 +206,17 @@ stripped by filter-repo (`fast-export --signed-tags=strip`), so it is handled li
 signature. Violations: `ref-missing`, `ref-extra`, `ref-unmapped` (points at something that is
 not the expected image — including a pre-image hash left behind), `tag-edited`.
 
+### 3.7a A detached HEAD in POST
+`for-each-ref` does not list `HEAD`, so §3.7 never sees it. A symbolic `HEAD` names an ordinary
+ref, checked or out of scope like any other. A detached `HEAD` names a commit directly, and that
+commit is what a clone of POST checks out. Observed: filter-repo moves a detached `HEAD` to the
+image of the commit it was on. So a detached POST `HEAD` passes, with a note, when it names the
+image of a checked pre commit (everything reachable from an image is already checked, and
+§3.9's missing-object check is run on it too); anything else is `ref-unmapped` on `HEAD`,
+marked "(the pre-rewrite commit)" when it is one. Which image it names is not checked: the
+commit `HEAD` sat on before the rewrite is not recorded anywhere the verifier can read, and
+every image is content the verifier has already checked.
+
 ### 3.8 No injected commits
 Every commit reachable from a POST ref in the checked namespaces must be a non-zero `new` in the
 commit-map. Anything else is `injected-commit`, reported with the first ref (by name) it is
@@ -232,7 +243,8 @@ show`), so it is `replace-ref`.
 2. each pre commit in topological order: tree, message, identity/dates, parents, headers
 3. injected commits, in `rev-list --topo-order --reverse` order of POST; then missing objects
    (§3.9)
-4. refs and tags, sorted by ref name; then POST replace refs, sorted by name (§3.10)
+4. refs and tags, sorted by ref name; then a detached POST `HEAD` (§3.7a); then POST replace
+   refs, sorted by name (§3.10)
 
 Injection comes before refs because a branch moved onto an injected commit is better reported
 as the injected commit than as a ref pointing somewhere unexpected.
