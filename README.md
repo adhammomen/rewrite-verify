@@ -227,4 +227,4 @@ post tree, path), so a subtree shared by many commits is compared once.
 
 Prior-art check: [SURVEY.md](SURVEY.md). License: MIT.
 
-Developed privately; published as a single squashed commit.
+Developed privately; first published as a single squashed commit; later fixes are separate commits.
