@@ -16,7 +16,7 @@ repository.
 ## Quickstart (synthetic fixtures)
 
 ```sh
-git clone <this repository> && cd rewrite-verify
+git clone https://github.com/adhammomen/rewrite-verify.git && cd rewrite-verify
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"          # the only step that needs the network
 python tests/fixtures/make_fixtures.py /tmp/fx   # one base repo + 9 real filter-repo rewrites
